@@ -1200,8 +1200,10 @@ mod tests {
         let jpeg = PathBuf::from("no-jpegs");
         let n_art = r.cars.len() * 5;
         assert_eq!(n_art, 120);
-        let missing = interior_plan(&r, &l, &jpeg);
-        assert!(missing.is_err(), "plan must require plate JPEGs");
+        // 6424975: missing plate JPEGs render as blank pages so drafts can preview.
+        let missing = interior_plan(&r, &l, &jpeg).unwrap();
+        assert_eq!(missing.len(), 130);
+        assert!(missing.iter().any(|p| matches!(p, PageKind::Blank)));
         assert_eq!(8 + 120 + 2, interior_pages(&r));
     }
 
