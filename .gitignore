@@ -31,3 +31,6 @@
 *_book.md
 _book.md
 book_drafts/*.md
+# Key material never belongs in git (SEC-AUDIT-2026-12)
+*.pem
+*.key
