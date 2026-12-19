@@ -74,10 +74,25 @@ git push origin master && git branch -d linux-port && git push origin --delete l
 - **Gate automation (2026-12-18, linux-port)**: `cargo xtask gate` (alias in
   `.cargo/config.toml` → `run --bin rebook_xtask --`, std-only
   `src/bin/rebook_xtask.rs`). Steps: `fmt --all -- --check` →
-  `clippy --all-targets` → `test` → deny (SKIP: no `deny.toml` in this
-  project yet; when one lands, per-graph `licenses bans` runs
-  automatically, SKIP if cargo-deny is missing). Per-step timing,
-  PASS/FAIL summary, non-zero exit on any failure. No loc-audit in this
-  project — not invented. SubQ on Windows (MSYS2 bash):
-  `unset RUSTUP_TOOLCHAIN`, `cd /s/rust/rebook`, `cargo xtask gate`.
-  Linux verification 2026-12-18: gate PASS (169 tests passed).
+  `clippy --all-targets` → `test` → deny. Per-step timing, PASS/FAIL
+  summary, non-zero exit on any failure. No loc-audit in this project —
+  not invented. SubQ on Windows (MSYS2 bash): `unset RUSTUP_TOOLCHAIN`,
+  `cd /s/rust/rebook`, `cargo xtask gate`.
+- **deny.toml landed (2026-12-19, linux-port, Muse Linux)**: supply-chain
+  policy modeled on GSV `deny.toml`, checked per graph
+  (`x86_64-pc-windows-gnu` + `x86_64-unknown-linux-gnu`) as
+  `licenses bans advisories` inside `cargo xtask gate` — deny is no
+  longer SKIP where cargo-deny is installed (SubQ: `cargo deny --version`
+  must succeed on Windows, else `cargo install cargo-deny`; without it
+  the gate prints an honest SKIP and that is NOT acceptance). Licenses:
+  MIT/Apache-2.0/BSD-3-Clause + actual companions (0BSD, BSL-1.0,
+  Unlicense, Zlib, Unicode-3.0, CC0-1.0, MIT-0, IJG). Bans:
+  multiple-versions warn, openssl/openssl-sys denied. Advisories: hard
+  gate (no separate rustsec radar here); the only ignores are the six
+  documented genpdf/lopdf-chain advisories (RUSTSEC-2026-0187 lopdf,
+  RUSTSEC-2026-0543 chrono transitive-only, RUSTSEC-2021-0153 encoding,
+  RUSTSEC-2020-0144 lzw, RUSTSEC-2021-0140 rusttype, RUSTSEC-2020-0020
+  stb_truetype), each with a reason pointing at SECURITY.md; they exit
+  with the owner-gated genpdf-fallback deletion band — do not delete
+  genpdf without the owner, and do not add new ignores without the same
+  documented justification. Any new advisory fails the gate.

@@ -44,8 +44,10 @@ fn deny_available() -> bool {
 
 /// Graph targets declared in deny.toml `[graph] targets = [...]`.
 /// Ecosystem canon: deny is checked per graph (`--target <triple> check
-/// licenses bans`); one combined run unifies features across targets and
-/// invents phantom errors, and advisories stay with the rustsec/OSV radar.
+/// licenses bans advisories`); one combined run unifies features across
+/// targets and invents phantom errors. rebook has no separate
+/// rustsec/OSV radar (unlike GSV), so advisories are part of this gate;
+/// the only ignores are the documented genpdf/lopdf chain in deny.toml.
 fn deny_targets() -> Vec<String> {
     let Ok(text) = std::fs::read_to_string("deny.toml") else {
         return Vec::new();
@@ -69,18 +71,26 @@ fn deny_targets() -> Vec<String> {
     targets
 }
 
-/// Deny step: per-graph `licenses bans`, or one combined run when
-/// deny.toml declares no graph targets.
+/// Deny step: per-graph `licenses bans advisories`, or one combined run
+/// when deny.toml declares no graph targets.
 fn deny_step() -> bool {
     let targets = deny_targets();
     if targets.is_empty() {
-        return step("deny", &["deny", "check", "licenses", "bans"]);
+        return step("deny", &["deny", "check", "licenses", "bans", "advisories"]);
     }
     let mut ok = true;
     for target in &targets {
         ok &= step(
             "deny",
-            &["deny", "--target", target, "check", "licenses", "bans"],
+            &[
+                "deny",
+                "--target",
+                target,
+                "check",
+                "licenses",
+                "bans",
+                "advisories",
+            ],
         );
     }
     ok

@@ -1,0 +1,81 @@
+# cargo-deny policy — rebook (ecosystem pattern, modeled on GSV deny.toml).
+#
+# Checked per graph by `cargo deny --target <triple> check licenses bans
+# advisories` for each [graph] target below, wired into `cargo xtask gate`
+# (src/bin/rebook_xtask.rs). A single combined run unifies features across
+# targets and invents phantom errors, so the gate runs each graph on its
+# own. Unlike GSV there is no separate rustsec/OSV radar here, so
+# advisories are part of this hard gate; the only ignored advisories are
+# the documented genpdf/lopdf residual chain (see [advisories] below and
+# SECURITY.md).
+
+[graph]
+# Both shipping graphs: windows-gnu (owner box, MSYS2) and linux-gnu
+# (linux-port branch). all-features stays OFF (canon): the graphs must
+# match what actually compiles, not every optional dep in the lockfile.
+targets = [
+    "x86_64-pc-windows-gnu",
+    "x86_64-unknown-linux-gnu",
+]
+
+[licenses]
+# MIT / Apache-2.0 / BSD-3-Clause + companions actually present in both
+# graphs (cargo deny list, 2026-12-19): 0BSD (adler2), BSL-1.0 (ryu),
+# Unlicense (memchr, byteorder), Zlib (miniz_oxide, zlib-rs),
+# Unicode-3.0 (unicode-ident), CC0-1.0 (encoding-index-* via lopdf,
+# constant_time_eq), MIT-0 (constant_time_eq), IJG (jpeg-encoder).
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "0BSD",
+    "BSL-1.0",
+    "Unlicense",
+    "Zlib",
+    "Unicode-3.0",
+    "CC0-1.0",
+    "MIT-0",
+    "IJG",
+]
+
+[bans]
+# Duplicate crates are a signal, not a build break — warn so the gate
+# reports them without failing the drain.
+multiple-versions = "warn"
+
+# The openssl C stack must never compile into rebook on either graph
+# (windows-gnu would need a vendored OpenSSL build: perl/NASM on the
+# owner box; the AI adapter is plain HTTP to localhost by design, see
+# SECURITY.md). The ban is the tripwire if a dep ever hard-depends on
+# it for either target.
+deny = [
+    { name = "openssl" },
+    { name = "openssl-sys" },
+]
+
+[advisories]
+# Every ignore below is the same residual chain, audited 2026-12-18 in
+# SECURITY.md ("Residual risk — the genpdf/lopdf chain"): genpdf 0.2 is a
+# legacy opt-in interior engine (REBOOK_PDF_ENGINE=genpdf, never the
+# default), lopdf 0.26 also sits in dev-dependencies as a validator for
+# PDFs rebook itself generated. Deleting the genpdf fallback is an
+# owner-gated, behaviour-changing band (docs/HANDOFF_NEW_SESSION.md);
+# when it lands, this whole ignore list goes away with the chain. Any
+# NEW advisory outside this list fails the gate.
+ignore = [
+    # lopdf stack overflow on deeply nested PDF objects. Exposure: only
+    # the opt-in genpdf path and the test validator parsing own PDFs;
+    # do not feed foreign PDFs to either (SECURITY.md). Fixed upstream
+    # in lopdf >=0.42, which the genpdf band adopts or drops entirely.
+    { id = "RUSTSEC-2026-0187", reason = "lopdf via genpdf legacy opt-in + dev validator; owner-gated genpdf deletion band, see SECURITY.md" },
+    # chrono unmaintained: zero direct usage in rebook code, transitive
+    # only via lopdf 0.26; exits with the genpdf band, nothing to
+    # migrate (SECURITY.md, measured 2026-12-18).
+    { id = "RUSTSEC-2026-0543", reason = "chrono transitive-only via lopdf/genpdf, 0 direct usage; exits with genpdf band, see SECURITY.md" },
+    # Unmaintained tail of the same chain (encoding/lzw via lopdf,
+    # rusttype/stb_truetype via printpdf/genpdf).
+    { id = "RUSTSEC-2021-0153", reason = "encoding unmaintained, transitive via lopdf/genpdf chain; exits with genpdf band, see SECURITY.md" },
+    { id = "RUSTSEC-2020-0144", reason = "lzw unmaintained, transitive via lopdf/genpdf chain; exits with genpdf band, see SECURITY.md" },
+    { id = "RUSTSEC-2021-0140", reason = "rusttype unmaintained, transitive via printpdf/genpdf chain; exits with genpdf band, see SECURITY.md" },
+    { id = "RUSTSEC-2020-0020", reason = "stb_truetype deprecated, transitive via rusttype/printpdf/genpdf chain; exits with genpdf band, see SECURITY.md" },
+]
