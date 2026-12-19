@@ -93,7 +93,7 @@ pub fn generate_epub(config: &EpubConfig, book: &Book, chapters: &[Chapter]) -> 
 
     // 1. mimetype must be the first entry, stored (uncompressed).
     {
-        let options: FileOptions<'_, ()> =
+        let options: FileOptions<'_, '_, ()> =
             FileOptions::default().compression_method(CompressionMethod::Stored);
         writer
             .start_file("mimetype", options)
@@ -146,7 +146,7 @@ fn write_text_entry<W: Write + Seek>(
     name: &str,
     content: &str,
 ) -> Result<(), String> {
-    let options: FileOptions<'_, ()> =
+    let options: FileOptions<'_, '_, ()> =
         FileOptions::default().compression_method(CompressionMethod::Deflated);
     writer
         .start_file(name, options)
@@ -163,7 +163,7 @@ fn write_binary_entry<W: Write + Seek>(
     name: &str,
     bytes: &[u8],
 ) -> Result<(), String> {
-    let options: FileOptions<'_, ()> =
+    let options: FileOptions<'_, '_, ()> =
         FileOptions::default().compression_method(CompressionMethod::Deflated);
     writer
         .start_file(name, options)
@@ -763,10 +763,13 @@ pub fn check_epub(
         let mut first = archive
             .by_index(0)
             .map_err(|e| format!("Cannot read first entry: {}", e))?;
-        if first.name() != "mimetype" {
+        // zip 9: entry names are fallible (invalid UTF-8 is an error).
+        let first_name = first
+            .name()
+            .map_err(|e| format!("Bad first entry name: {e}"))?;
+        if first_name != "mimetype" {
             return Err(format!(
-                "First entry is {} — must be mimetype (invalid EPUB)",
-                first.name()
+                "First entry is {first_name} — must be mimetype (invalid EPUB)"
             ));
         }
         if first.compression() != CompressionMethod::Stored {
@@ -798,7 +801,8 @@ pub fn check_epub(
     let names: Vec<String> = (0..archive.len())
         .map(|i| {
             let f = archive.by_index(i);
-            f.map(|x| x.name().to_string()).unwrap_or_default()
+            f.and_then(|x| x.name().map(|n| n.into_owned()))
+                .unwrap_or_default()
         })
         .collect();
 

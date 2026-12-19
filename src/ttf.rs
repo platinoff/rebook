@@ -340,9 +340,11 @@ impl TtfFont {
             Some(o) => o.0,
             None => return Vec::new(),
         };
+        // head.indexToLocFormat: 0 = short (u16 × 2), 1 = long (u32).
+        // Liberation/DejaVu/Noto use long; Times happens to use short.
         let fmt = i16be(&self.data, head_off + 50);
         let n = self.num_glyphs as usize + 1;
-        if fmt < 0 {
+        if fmt != 0 {
             (0..n)
                 .map(|i| u32be(&self.data, self.loca_off() + i * 4))
                 .collect()
@@ -579,6 +581,63 @@ mod tests {
         assert!(f.width_1000(f.glyph('A')) > 300);
         assert!(f.run_width_pt("Hello", 12.0) > 20.0);
         assert!(!f.base_font.is_empty());
+    }
+
+    /// Synthetic sfnt with only `head` + `loca`: regression for the
+    /// indexToLocFormat inversion (0 = short u16×2, 1 = long u32). The
+    /// system-font tests cannot cover both branches — Times is short,
+    /// Liberation/DejaVu/Noto are long, and whichever host runs the suite
+    /// only ever exercises one of them.
+    fn synthetic_loca_font(fmt: i16, loca: &[u8]) -> TtfFont {
+        let head_off = 12 + 2 * 16;
+        let loca_off = head_off + 54;
+        let mut data = vec![0u8; loca_off + loca.len()];
+        data[0..4].copy_from_slice(&0x0001_0000u32.to_be_bytes());
+        data[4..6].copy_from_slice(&2u16.to_be_bytes());
+        for (i, (tag, off, len)) in [
+            (b"head", head_off, 54usize),
+            (b"loca", loca_off, loca.len()),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let e = 12 + i * 16;
+            data[e..e + 4].copy_from_slice(*tag);
+            data[e + 8..e + 12].copy_from_slice(&(*off as u32).to_be_bytes());
+            data[e + 12..e + 16].copy_from_slice(&(*len as u32).to_be_bytes());
+        }
+        data[head_off + 50..head_off + 52].copy_from_slice(&fmt.to_be_bytes());
+        data[loca_off..].copy_from_slice(loca);
+        TtfFont {
+            data,
+            units_per_em: 2048,
+            num_glyphs: 2,
+            ascender: 0,
+            descender: 0,
+            bbox: (0, 0, 0, 0),
+            base_font: "Synthetic".to_string(),
+            cmap: Cmap::None,
+            hmtx: Vec::new(),
+            hmtx_lsb: Vec::new(),
+            n_hmetrics: 0,
+        }
+    }
+
+    #[test]
+    fn loca_short_and_long_formats() {
+        // Short (fmt 0): stored u16 values are byte offsets / 2.
+        let mut short = Vec::new();
+        for v in [0u16, 10, 25] {
+            short.extend_from_slice(&v.to_be_bytes());
+        }
+        assert_eq!(synthetic_loca_font(0, &short).loca(), vec![0, 20, 50]);
+        // Long (fmt 1): stored u32 values are byte offsets verbatim —
+        // including offsets past the short format's 131070 ceiling.
+        let mut long = Vec::new();
+        for v in [0u32, 20, 200_000] {
+            long.extend_from_slice(&v.to_be_bytes());
+        }
+        assert_eq!(synthetic_loca_font(1, &long).loca(), vec![0, 20, 200_000]);
     }
 
     #[test]

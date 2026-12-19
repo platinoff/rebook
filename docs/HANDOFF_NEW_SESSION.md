@@ -1,5 +1,41 @@
 # Rebook — HANDOFF (new session)
 
+## 🔴 ПРИЙМАННЯ 2026-12-18 — Muse (Linux) → SubQ (Windows S:/rust)
+
+Власник скаже: **«продовжуй згідно планів»** — це і є інструкція прийняти цю гілку.
+Автор роботи нижче: **Muse у Linux** (2026-12-18), Windows-збірка НЕ перевірялась — її перевіряє **SubQ під Windows**.
+
+- **Гілка:** `linux-port` поверх `master`; пуш у GitHub заблокований, доки власник не вибере репозиторії для GitHub App (403 Resource not accessible by integration). Коли гілка з'явиться на remote — `git fetch origin && git checkout linux-port`.
+- **Коміти Muse (від бази до HEAD, без цього handoff-коміту):**
+  - `08b0215` font discovery, TTF loca long format (PDF 1.2MB→~42KB), hermetic тести
+  - `e622223` синтетичний loca short/long regression тест
+  - `d484993` spine fallback тільки Linux, Windows семантика дослівно
+  - `7c89306` zip 8.6→9.10 (8 vulnerability закрито), un-yank pin-project-lite
+  - `d15d979` README/SVG/SECURITY
+- **Що зроблено:** реальний TTF loca баг виправлено і покрито тестом; zip-security закрито; Windows семантика spine повернута під cfg.
+- **Гейт на Linux (Muse):** 169/0 тестів, clippy 0, ratio 98.9% за каноном.
+- **Ризики саме Windows-збірки:** long-loca тепер працює і на Windows — subset-розміри PDF можуть змінитись, звірити очима; font discovery на Windows-шляхах.
+- **Наступні банди за планом:** lopdf/genpdf ланцюжок: видалення genpdf-fallback — рішення власника. Chrono (RUSTSEC-2026-0543) окремої міграції не потребує: 0 прямого використання в коді, тільки транзитивно через lopdf 0.26 — зникне разом із genpdf-бандою (оцінка 2026-12-18, деталі в SECURITY.md).
+
+**Кроки приймання SubQ (MSYS2 bash, канон):**
+```bash
+export PATH="/c/Users/plati/.cargo/bin:$HOME/.cargo/bin:/ucrt64/bin:/usr/bin:$PATH"
+unset RUSTUP_TOOLCHAIN  # rust-toolchain.toml пінить stable-x86_64-pc-windows-gnu; ${USER} в MSYS порожній
+cd /s/rust/rebook
+git fetch origin && git checkout linux-port && git status -sb
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+# ratio: канонічний loc-audit проєкту/GSV --stretch-96, де він є
+git checkout master && git merge --no-ff linux-port
+git push origin master && git branch -d linux-port && git push origin --delete linux-port
+```
+
+**Критерії готовності приймання:** MSYS2-гейт зелений на Windows, merge у базову гілку, гілку `linux-port` видалено локально й на remote, цей handoff оновлено одним рядком про merge (дата, merge-коміт). Якщо гейт червоний — не мерджити, зафіксувати першу помилку тут і окремою бандою фіксити; Windows-гілки коду не переписувати заради Linux.
+**Не чіпати без власника:** RS27-5 рішення, owner-gate проєкти, секрети/`.env*`/`data/*`, `git add -A` заборонено.
+
+---
+
 - **Root**: `S:/rust/rebook` (Cargo project = repo root).
 - **What it is**: small, strict **EPUB 3.2** book tool — plain Markdown → KDP-ready
   EPUB, local previewer on **port 8090**, every Kindle rule checked before export.
@@ -34,3 +70,14 @@
   [`S:/rust/GSV/docs/gsv/PRODUCTS.md`](../../GSV/docs/gsv/PRODUCTS.md).
 - **Tests**: `cargo fmt -- --check` → `cargo clippy --all-targets` → `cargo test`.
 - **NEXT pointer**: [`NEXT_SESSION_PROMPT.md`](./NEXT_SESSION_PROMPT.md).
+
+- **Gate automation (2026-12-18, linux-port)**: `cargo xtask gate` (alias in
+  `.cargo/config.toml` → `run --bin rebook_xtask --`, std-only
+  `src/bin/rebook_xtask.rs`). Steps: `fmt --all -- --check` →
+  `clippy --all-targets` → `test` → deny (SKIP: no `deny.toml` in this
+  project yet; when one lands, per-graph `licenses bans` runs
+  automatically, SKIP if cargo-deny is missing). Per-step timing,
+  PASS/FAIL summary, non-zero exit on any failure. No loc-audit in this
+  project — not invented. SubQ on Windows (MSYS2 bash):
+  `unset RUSTUP_TOOLCHAIN`, `cd /s/rust/rebook`, `cargo xtask gate`.
+  Linux verification 2026-12-18: gate PASS (169 tests passed).

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/presentations/rebook-hero.svg" alt="rebook — EPUB 3.2 book tool. Markdown to KDP-ready EPUB, local previewer at 127.0.0.1:8090." width="100%">
+  <img src="docs/assets/hero.svg" alt="rebook — EPUB 3.2 book tool. Markdown to KDP-ready EPUB, local previewer at 127.0.0.1:8090." width="100%">
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 ## Why rebook
 
-rebook is a standalone **Rust** crate (`edition 2021`, `tokio`, `zip`) — no Python, no Node. You write chapters in markdown, it emits a strict EPUB **3.2** file, and a loopback viewer renders it the way a reader would, alongside a KDP-compliance report.
+rebook is a standalone **Rust** crate (`edition 2024`, `tokio`, `zip`) — no Python, no Node. You write chapters in markdown, it emits a strict EPUB **3.2** file, and a loopback viewer renders it the way a reader would, alongside a KDP-compliance report.
 
 | | |
 |---|---|
@@ -107,7 +107,7 @@ From this repo the binary is `target/release/rust_book` (`cargo build --release`
 ## 🚀 Quick start
 
 <p align="center">
-  <img src="docs/assets/presentations/rebook-flow.svg" alt="rebook pipeline: markdown -> build-epub -> check -> view :8090." width="100%">
+  <img src="docs/assets/quickstart.svg" alt="rebook pipeline: markdown -> build-epub -> check -> view :8090." width="100%">
 </p>
 
 **Canon shell is MSYS2 bash** on Windows (or any POSIX shell); the viewer binds only to `127.0.0.1`.
@@ -189,7 +189,7 @@ rebook/
 ├── src/epub.rs                 strict EPUB 3.2 generator + KDP checker
 ├── samples/                    MIT sample book (runs out of the box)
 ├── book.json, chapters/        YOUR book — gitignored, never pushed
-├── docs/assets/presentations/  SMIL SVG for the GitHub README
+├── docs/assets/                SMIL SVG for the GitHub README
 └── LICENSE                     MIT
 ```
 
@@ -201,6 +201,57 @@ rebook/
 - **One commit per change.** This repo keeps a single history line, mirroring the same discipline the rest of the toolchain uses.
 - **Loopback only.** `view` binds to `127.0.0.1` so the previewer is never exposed on the network.
 - **Portable home.** Chapter paths cannot contain `..`. The previewer walks at most 6 directory levels and skips `target` / `.git` / `AppData`.
+
+---
+
+## Architecture
+
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="rebook architecture: book.json and markdown feed the EPUB 3.2 writer, KDP check and own PDF engine with TTF subsetting; KDP package out, local previewer on 127.0.0.1:8090." width="100%">
+</p>
+
+One crate, one binary (`rust_book`), UI compiled in with `include_str!`:
+
+- `src/epub.rs` — strict EPUB 3.2 writer (mimetype-first, stored) + KDP checker,
+  on the `zip` crate (9.x; entry names are validated, never extracted to disk).
+- `src/interior_pdf.rs` + `src/pdfwriter.rs` + `src/ttf.rs` — rebook's **own**
+  justified print-PDF engine: real word-space justification, per-book TrueType
+  subsetting (own sfnt parser; both `loca` formats — short `u16×2` and long
+  `u32` — are handled and regression-tested, since Times is short and
+  Liberation/DejaVu/Noto are long). The legacy `genpdf` interior remains as an
+  opt-in fallback (`REBOOK_PDF_ENGINE=genpdf`); see [SECURITY.md](SECURITY.md)
+  for why it is slated for removal.
+- `src/coloring_*.rs`, `src/shelf.rs`, `src/cover*.rs` — coloring-book/KDP
+  paperback pipeline: roster → art checks → interior + full-wrap cover →
+  deterministic zip package.
+- `src/web.rs` + `src/viewer.rs` — loopback previewer/Studio/Print Previewer
+  (Axum on `127.0.0.1:8090` only).
+- `src/paths.rs` — portable data home (`--dir` / `REBOOK_HOME`), refuses
+  Windows system directories; chapter paths cannot escape the project.
+
+## Status
+
+- Edition 2024, MIT. Gate: `cargo fmt -- --check` → `cargo clippy --all-targets`
+  → `cargo test` (**169** tests green on the Linux port branch).
+- Linux port: spine fallback is Linux-only, Windows semantics kept verbatim;
+  Windows (MSYS2) remains the canonical authoring home.
+- Coloring/KDP paperbacks follow the product bar in
+  [`docs/COLORING_PRODUCT_BAR.md`](docs/COLORING_PRODUCT_BAR.md) (≥70 pages,
+  prefer ~90); author books live outside git.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for the full audit. Short version: loopback-only
+previewer, no archive extraction, content stays local; the `zip` dependency was
+moved to the fixed 9.x line in the 2026-12-18 audit, and the one residual
+advisory chain (legacy `genpdf`/`lopdf`) has a documented removal plan.
+
+## Relation to GSV
+
+rebook is a plugin of the [GSV ecosystem](https://github.com/platinoff/GSV):
+GSV is the hub (vision server + workflow, `:9999`, tickets/board for rebook
+bands), rebook is the standalone book tool that shares the canon — Rust-first,
+one band = one commit, gate before merge — without copying the GSV kit.
 
 ---
 
