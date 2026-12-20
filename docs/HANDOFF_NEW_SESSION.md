@@ -96,3 +96,19 @@ git push origin master && git branch -d linux-port && git push origin --delete l
   with the owner-gated genpdf-fallback deletion band — do not delete
   genpdf without the owner, and do not add new ignores without the same
   documented justification. Any new advisory fails the gate.
+- **OpenCode V1→V2 config (2026-12-20, linux-port, Muse Linux)**:
+  кореневий `opencode.json` переведено у native V2 форму як GSV/LinFS/
+  telenetis: `skills` масивом (був об'єкт `skills.paths`), MCP під
+  `mcp.servers.gsv_mcp_openbot` (був напряму `mcp.gsv_mcp_openbot`).
+  Значення і Windows-шляхи дослівно ті самі: instructions
+  `S:/rust/GSV/AGENTS.md` → `AGENTS.md` → `docs/NEXT_SESSION_PROMPT.md`,
+  skills `S:/rust/GSV/.agents/skills`, MCP stdio
+  `S:/rust/GSV/target/live/gsv-mcp.exe --repo-root S:/rust/GSV`,
+  `cwd` `S:/rust/GSV`. Локальних OpenCode-плагінів нема (`.opencode/`
+  відсутній), код не чіпався, genpdf не видалявся (owner decision).
+  Гейт Linux однією командою (`RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu`,
+  `cargo xtask gate`): **PASS 9.5s** — fmt PASS, clippy PASS,
+  тести **169/0**, deny PASS обидва графи (`advisories ok, bans ok,
+  licenses ok`). SubQ при прийманні: MSYS2 `unset RUSTUP_TOOLCHAIN`,
+  `cd /s/rust/rebook`, `cargo xtask gate`, перезапустити OpenCode
+  (конфіг читається на старт) і перевірити skills + `mcp.servers`.
