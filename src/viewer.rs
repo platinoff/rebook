@@ -30,10 +30,14 @@ impl Epub {
             let mut f = archive
                 .by_index(i)
                 .map_err(|e| format!("Cannot read entry {i}: {e}"))?;
+            let name = f
+                .name()
+                .map_err(|e| format!("Cannot read entry {i} name: {e}"))?
+                .to_string();
             let mut bytes = Vec::new();
             f.read_to_end(&mut bytes)
-                .map_err(|e| format!("Cannot read {}: {}", f.name(), e))?;
-            entries.push((f.name().to_string(), bytes));
+                .map_err(|e| format!("Cannot read {name}: {e}"))?;
+            entries.push((name, bytes));
         }
         Ok(Epub { entries })
     }

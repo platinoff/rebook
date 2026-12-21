@@ -420,7 +420,7 @@ fn zip_dir(dir: &Path, zip_path: &Path) -> Result<(), String> {
             .unwrap()
             .to_string_lossy()
             .replace('\\', "/");
-        let options: zip::write::FileOptions<'_, ()> =
+        let options: zip::write::FileOptions<'_, '_, ()> =
             zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
         writer
             .start_file(rel, options)
@@ -793,7 +793,7 @@ mod tests {
         let f = std::fs::File::open(p.paperback.unwrap()).unwrap();
         let mut ar = zip::ZipArchive::new(f).unwrap();
         let names: Vec<String> = (0..ar.len())
-            .map(|i| ar.by_index(i).unwrap().name().to_string())
+            .map(|i| ar.by_index(i).unwrap().name().unwrap().to_string())
             .collect();
         assert!(names.contains(&"cover-wrap.svg".to_string()));
         assert!(names.contains(&"manifest.json".to_string()));
