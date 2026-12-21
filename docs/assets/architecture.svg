@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img">
+  <title>rebook architecture — EPUB writer, own PDF engine, loopback viewer</title>
+  <desc>Markdown and book.json feed the EPUB 3.2 writer and the own justified PDF engine with TTF subsetting; the viewer and KDP check run on loopback. SMIL animation, no JavaScript.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0e1a"/><stop offset="1" stop-color="#141a2e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="360" fill="url(#sky)"/>
+  <g fill="#e8ecf4">
+    <circle cx="100" cy="42" r="2"><animate attributeName="opacity" values="0.3;1;0.3" dur="3.1s" repeatCount="indefinite"/></circle>
+    <circle cx="1180" cy="48" r="2"><animate attributeName="opacity" values="1;0.3;1" dur="3.7s" repeatCount="indefinite"/></circle>
+    <circle cx="640" cy="30" r="1.6" opacity="0.7"><animate attributeName="opacity" values="0.7;0.2;0.7" dur="4.2s" repeatCount="indefinite"/></circle>
+    <circle cx="300" cy="322" r="1.5" opacity="0.5"/><circle cx="980" cy="326" r="1.5" opacity="0.5"/>
+  </g>
+  <text x="640" y="60" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#e8ecf4" text-anchor="middle">Architecture</text>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" font-size="15">
+    <line x1="300" y1="150" x2="480" y2="150" stroke="#f74c00" stroke-width="2" stroke-dasharray="7 7">
+      <animate attributeName="stroke-dashoffset" values="28;0" dur="1.5s" repeatCount="indefinite"/>
+    </line>
+    <line x1="800" y1="150" x2="980" y2="150" stroke="#f74c00" stroke-width="2" stroke-dasharray="7 7">
+      <animate attributeName="stroke-dashoffset" values="28;0" dur="1.5s" repeatCount="indefinite"/>
+    </line>
+    <line x1="640" y1="206" x2="640" y2="248" stroke="#dea584" stroke-width="2" stroke-dasharray="5 6">
+      <animate attributeName="stroke-dashoffset" values="22;0" dur="1.8s" repeatCount="indefinite"/>
+    </line>
+    <rect x="80" y="104" width="220" height="92" rx="16" fill="#141a2e" stroke="#dea584"/>
+    <text x="190" y="140" font-weight="700" fill="#e8ecf4">book.json + md</text>
+    <text x="190" y="164" fill="#9aa7c2">chapters · cover · roster</text>
+    <text x="190" y="184" fill="#9aa7c2">your content stays local</text>
+    <rect x="480" y="96" width="320" height="110" rx="16" fill="#1a2138" stroke="#f74c00" stroke-width="2"/>
+    <text x="640" y="132" font-size="18" font-weight="700" fill="#e8ecf4">rust_book</text>
+    <text x="640" y="156" fill="#dea584">EPUB 3.2 writer · KDP check</text>
+    <text x="640" y="178" fill="#9aa7c2">own PDF engine · TTF subset</text>
+    <rect x="980" y="104" width="220" height="92" rx="16" fill="#141a2e" stroke="#dea584"/>
+    <text x="1090" y="140" font-weight="700" fill="#e8ecf4">KDP package</text>
+    <text x="1090" y="164" fill="#9aa7c2">EPUB · interior PDF</text>
+    <text x="1090" y="184" fill="#9aa7c2">cover wrap · zip bundle</text>
+    <rect x="430" y="248" width="420" height="64" rx="16" fill="#141a2e" stroke="#dea584"/>
+    <text x="640" y="276" font-weight="700" fill="#e8ecf4">Local previewer :8090</text>
+    <text x="640" y="298" fill="#9aa7c2">shelf · Studio · Print Previewer · loopback only</text>
+  </g>
+</svg>

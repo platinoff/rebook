@@ -89,20 +89,58 @@ pub fn discover_fonts() -> Result<FontPaths, String> {
             });
         }
     }
-    // Linux fallback family names.
-    {
-        let (r, b, i, bi) = (
+    // Linux fallback families (Debian/Ubuntu `truetype/` layout, Fedora
+    // per-family dirs, Arch `TTF/`). Missing variants fall back to regular.
+    let linux_sets: [(&str, &str, &str, &str); 6] = [
+        (
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-BoldItalic.ttf",
+        ),
+        (
             "/usr/share/fonts/liberation-serif/LiberationSerif-Regular.ttf",
             "/usr/share/fonts/liberation-serif/LiberationSerif-Bold.ttf",
             "/usr/share/fonts/liberation-serif/LiberationSerif-Italic.ttf",
             "/usr/share/fonts/liberation-serif/LiberationSerif-BoldItalic.ttf",
-        );
-        if Path::new(r).exists() && usable(Path::new(r)) {
+        ),
+        (
+            "/usr/share/fonts/TTF/LiberationSerif-Regular.ttf",
+            "/usr/share/fonts/TTF/LiberationSerif-Bold.ttf",
+            "/usr/share/fonts/TTF/LiberationSerif-Italic.ttf",
+            "/usr/share/fonts/TTF/LiberationSerif-BoldItalic.ttf",
+        ),
+        (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+        ),
+        (
+            "/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSerif-Italic.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSerif-BoldItalic.ttf",
+        ),
+        (
+            "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Italic.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-BoldItalic.ttf",
+        ),
+    ];
+    for (r, b, i, bi) in linux_sets {
+        let regular = Path::new(r);
+        if regular.exists() && usable(regular) {
+            let opt = |f: &str| {
+                let p = PathBuf::from(f);
+                if p.exists() { p } else { regular.to_path_buf() }
+            };
             return Ok(FontPaths {
-                regular: PathBuf::from(r),
-                bold: PathBuf::from(b),
-                italic: PathBuf::from(i),
-                bold_italic: PathBuf::from(bi),
+                regular: regular.to_path_buf(),
+                bold: opt(b),
+                italic: opt(i),
+                bold_italic: opt(bi),
             });
         }
     }

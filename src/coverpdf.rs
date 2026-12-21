@@ -66,6 +66,32 @@ fn is_latin1(s: &str) -> bool {
     s.chars().all(|c| (c as u32) <= 0xFF && c != '\n')
 }
 
+/// How the spine title is drawn when a wrap is rendered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SpineDraw {
+    /// Embedded TTF, rotated CID text.
+    Embedded,
+    /// No usable TTF, Latin spine rides rotated Helvetica (Linux only).
+    Helvetica,
+    /// No usable TTF: spine silently skipped, `placed` untouched.
+    /// Pre-linux-port Windows semantics, kept verbatim on Windows.
+    SkipSilent,
+    /// No usable TTF and non-Latin spine: skipped, `placed = false`.
+    SkipReported,
+}
+
+fn spine_draw(windows: bool, embedded_ok: bool, text: &str) -> SpineDraw {
+    if embedded_ok {
+        SpineDraw::Embedded
+    } else if windows {
+        SpineDraw::SkipSilent
+    } else if is_latin1(text) {
+        SpineDraw::Helvetica
+    } else {
+        SpineDraw::SkipReported
+    }
+}
+
 /// Render the wrap page for `doc` into `out_path`.
 pub fn render_wrap_pdf(doc: &CoverDoc, out_path: &Path) -> Result<CoverPdfReport, String> {
     render_wrap_pdf_opts(doc, out_path, &WrapOpts::default())
@@ -288,19 +314,30 @@ pub fn render_wrap_pdf_opts(
             placed = false;
         }
     }
-    if let Some(st) = &doc.spine_title
-        && embedded_ok
-    {
-        let cids: Vec<u16> = st
-            .text
-            .chars()
-            .map(|x| font.as_ref().unwrap().glyph(x))
-            .collect();
-        let run = page.cid_width_pt(&cids, st.pt);
+    if let Some(st) = &doc.spine_title {
         let x = pt(edge + trim_w + spine / 2.0) + st.pt / 3.0;
-        let y = pt(h / 2.0) - run / 2.0;
-        page.text_cid(x, y, st.pt, &cids, true);
-        any_embedded = true;
+        match spine_draw(cfg!(windows), embedded_ok, &st.text) {
+            SpineDraw::Embedded => {
+                let cids: Vec<u16> = st
+                    .text
+                    .chars()
+                    .map(|x| font.as_ref().unwrap().glyph(x))
+                    .collect();
+                let run = page.cid_width_pt(&cids, st.pt);
+                let y = pt(h / 2.0) - run / 2.0;
+                page.text_cid(x, y, st.pt, &cids, true);
+                any_embedded = true;
+            }
+            SpineDraw::Helvetica => {
+                // No usable TTF (bare Linux): Latin spine still rides
+                // Helvetica, roughly centred (0.5em average advance).
+                let run = st.text.chars().count() as f64 * st.pt * 0.5;
+                let y = pt(h / 2.0) - run / 2.0;
+                placed &= page.text_rot90(x, y, st.pt, &st.text);
+            }
+            SpineDraw::SkipSilent => {}
+            SpineDraw::SkipReported => placed = false,
+        }
     }
     rep.text_placed = placed;
     rep.text_embedded = any_embedded;
@@ -393,6 +430,10 @@ mod tests {
 
     #[test]
     fn wrap_pdf_cyrillic_embeds_ttf() {
+        if crate::interior::discover_fonts().is_err() {
+            eprintln!("no system TTF — skipping Cyrillic embed test");
+            return;
+        }
         let d = doc_with(
             CoverDoc::new("Книга & Тест", "Автор", "pb", "6x9", 300, "white"),
             None,
@@ -543,6 +584,21 @@ mod tests {
         );
         let s = String::from_utf8_lossy(&std::fs::read(&out).unwrap()).into_owned();
         assert!(s.contains("0 1 -1 0"), "rotated Tm for spine text");
+    }
+
+    #[test]
+    fn spine_draw_keeps_windows_semantics() {
+        // Embedded TTF wins on both platforms, any script.
+        assert_eq!(spine_draw(true, true, "Книга"), SpineDraw::Embedded);
+        assert_eq!(spine_draw(false, true, "Книга"), SpineDraw::Embedded);
+        // Windows without a usable TTF: silent skip (pre-linux-port),
+        // Latin or not — no Helvetica fallback, no placed=false.
+        assert_eq!(spine_draw(true, false, "Deep Rust"), SpineDraw::SkipSilent);
+        assert_eq!(spine_draw(true, false, "Книга"), SpineDraw::SkipSilent);
+        // Linux without a usable TTF: Latin falls back to Helvetica,
+        // non-Latin is reported as not placed.
+        assert_eq!(spine_draw(false, false, "Deep Rust"), SpineDraw::Helvetica);
+        assert_eq!(spine_draw(false, false, "Книга"), SpineDraw::SkipReported);
     }
 
     #[test]

@@ -30,10 +30,12 @@ impl Epub {
             let mut f = archive
                 .by_index(i)
                 .map_err(|e| format!("Cannot read entry {i}: {e}"))?;
+            // zip 9: entry names are fallible (invalid UTF-8 is an error,
+            // not a lossy string) — refuse such archives outright.
             let name = f
                 .name()
-                .map_err(|e| format!("Cannot read entry {i} name: {e}"))?
-                .to_string();
+                .map_err(|e| format!("Bad entry name at {i}: {e}"))?
+                .into_owned();
             let mut bytes = Vec::new();
             f.read_to_end(&mut bytes)
                 .map_err(|e| format!("Cannot read {name}: {e}"))?;

@@ -793,7 +793,7 @@ mod tests {
         let f = std::fs::File::open(p.paperback.unwrap()).unwrap();
         let mut ar = zip::ZipArchive::new(f).unwrap();
         let names: Vec<String> = (0..ar.len())
-            .map(|i| ar.by_index(i).unwrap().name().unwrap().to_string())
+            .map(|i| ar.by_index(i).unwrap().name().unwrap().into_owned())
             .collect();
         assert!(names.contains(&"cover-wrap.svg".to_string()));
         assert!(names.contains(&"manifest.json".to_string()));

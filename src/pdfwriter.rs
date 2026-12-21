@@ -212,6 +212,15 @@ impl PdfPageBuilder {
     /// Helvetica text at (x, y) pt, size pt, current fill color. Returns
     /// `false` (and writes nothing) if the string has non-Latin-1 chars.
     pub fn text(&mut self, x: f64, y: f64, size: f64, s: &str) -> bool {
+        self.text_tm(x, y, size, s, false)
+    }
+
+    /// Helvetica text rotated 90° (spine fallback when no TTF is usable).
+    pub fn text_rot90(&mut self, x: f64, y: f64, size: f64, s: &str) -> bool {
+        self.text_tm(x, y, size, s, true)
+    }
+
+    fn text_tm(&mut self, x: f64, y: f64, size: f64, s: &str, rot90: bool) -> bool {
         if !s.chars().all(|c| (c as u32) <= 0xFF) {
             return false;
         }
@@ -229,9 +238,10 @@ impl PdfPageBuilder {
                 c => vec![c],
             })
             .collect();
+        let tm = if rot90 { "0 1 -1 0" } else { "1 0 0 1" };
         writeln!(
             self.ops,
-            "BT /F1 {:.4} Tf 1 0 0 1 {:.4} {:.4} Tm ({}) Tj ET",
+            "BT /F1 {:.4} Tf {tm} {:.4} {:.4} Tm ({}) Tj ET",
             size, x, y, esc
         )
         .ok();

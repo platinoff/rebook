@@ -608,7 +608,9 @@ mod tests {
                 .collect(),
         };
         let np = lines.len();
-        let page_h = (np as f64 - 1.0) * BODY * LEADING; // force a 1-line widow
+        // Force a 1-line widow; half-line slack keeps floor() off the
+        // float boundary (exact (np-1)*lh can floor to np-2 lines).
+        let page_h = (np as f64 - 0.5) * BODY * LEADING;
         let (pages, st) = paginate(&lines, page_h);
         assert_eq!(pages.len(), 2);
         let first = pages[0].len();

@@ -179,10 +179,21 @@ mod tests {
 
     #[test]
     fn shallow_and_system_homes_are_unsafe() {
-        assert!(is_unsafe_home(Path::new("C:\\")));
-        assert!(is_unsafe_home(Path::new("C:\\Windows")));
-        assert!(is_unsafe_home(Path::new("C:\\Windows\\System32")));
-        assert!(!is_unsafe_home(Path::new("D:\\rebook")));
+        #[cfg(windows)]
+        {
+            assert!(is_unsafe_home(Path::new("C:\\")));
+            assert!(is_unsafe_home(Path::new("C:\\Windows")));
+            assert!(is_unsafe_home(Path::new("C:\\Windows\\System32")));
+            assert!(!is_unsafe_home(Path::new("D:\\rebook")));
+        }
+        #[cfg(not(windows))]
+        {
+            // `D:\rebook` is one relative component here, not a drive path.
+            assert!(is_unsafe_home(Path::new("/")));
+            assert!(is_unsafe_home(Path::new("/usr")));
+            assert!(is_unsafe_home(Path::new("/home/user/Windows")));
+            assert!(!is_unsafe_home(Path::new("/home/user/rebook")));
+        }
     }
 
     #[test]

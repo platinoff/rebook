@@ -763,13 +763,13 @@ pub fn check_epub(
         let mut first = archive
             .by_index(0)
             .map_err(|e| format!("Cannot read first entry: {}", e))?;
+        // zip 9: entry names are fallible (invalid UTF-8 is an error).
         let first_name = first
             .name()
-            .map_err(|e| format!("Cannot read first entry name: {}", e))?;
+            .map_err(|e| format!("Bad first entry name: {e}"))?;
         if first_name != "mimetype" {
             return Err(format!(
-                "First entry is {} — must be mimetype (invalid EPUB)",
-                first_name
+                "First entry is {first_name} — must be mimetype (invalid EPUB)"
             ));
         }
         if first.compression() != CompressionMethod::Stored {
@@ -799,15 +799,12 @@ pub fn check_epub(
         required.push("OEBPS/cover.xhtml".to_string());
     }
     let names: Vec<String> = (0..archive.len())
-        .map(|i| -> Result<String, String> {
-            let f = archive
-                .by_index(i)
-                .map_err(|e| format!("Cannot read entry {}: {}", i, e))?;
-            f.name()
-                .map(|n| n.to_string())
-                .map_err(|e| format!("Cannot read entry {} name: {}", i, e))
+        .map(|i| {
+            let f = archive.by_index(i);
+            f.and_then(|x| x.name().map(|n| n.into_owned()))
+                .unwrap_or_default()
         })
-        .collect::<Result<_, _>>()?;
+        .collect();
 
     for want in &required {
         if !names.contains(want) {
