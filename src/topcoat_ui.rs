@@ -1,10 +1,11 @@
-//! Topcoat UI pilot (feature `topcoat-ui`, default off).
+//! Topcoat UI (feature `topcoat-ui`, default off).
 //!
-//! First migrated page: `/products` (static HTML from [`crate::web::products_html`]).
-//! Topcoat owns that page; the existing axum app stays mounted inside via
-//! `TowerRoute` for every other route (`/health`, APIs, the viewer fallback).
-//! The page re-emits the legacy document split into `<head>`/`<body>`, so the
-//! markup is identical by construction (the parity test below pins it).
+//! Migrated pages: `/products`, `/kdp`, `/cover`, `/view3d`, `/studio` - the
+//! static HTML documents of [`crate::web`]. Topcoat owns those pages; the
+//! existing axum app stays mounted inside via `TowerRoute` for every other
+//! route (`/health`, APIs, the viewer fallback). Each page re-emits the legacy
+//! document split into `<head>`/`<body>`, so the markup is identical by
+//! construction (the parity test below pins it).
 
 use std::future::Future;
 
@@ -44,27 +45,44 @@ fn html_lang(html: &str) -> &str {
         .unwrap_or("uk")
 }
 
-#[page("/products")]
-async fn products(cx: &Cx) -> topcoat::Result<impl View + '_> {
-    let _ = cx;
-    let html = crate::web::products_html();
+/// Re-emits one legacy document as a Topcoat view (owned data only).
+fn document<'a>(cx: &'a Cx, html: String) -> impl View + 'a {
     let lang = html_lang(&html).to_string();
     let (head, body) = split_doc(&html);
     let (head, body) = (head.to_string(), body.to_string());
-    Ok(view! {
+    view! {
         <!DOCTYPE html>
         <html lang=(lang)>
             <head>(RawHtml(head))</head>
             <body>(RawHtml(body))</body>
         </html>
-    })
+    }
 }
+
+macro_rules! legacy_page {
+    ($name:ident, $path:literal, $render:path) => {
+        #[page($path)]
+        async fn $name(cx: &Cx) -> topcoat::Result<impl View + '_> {
+            Ok(document(cx, $render()))
+        }
+    };
+}
+
+legacy_page!(products, "/products", crate::web::products_html);
+legacy_page!(kdp, "/kdp", crate::web::kdp_html);
+legacy_page!(cover, "/cover", crate::web::cover_html);
+legacy_page!(view3d, "/view3d", crate::web::view3d_html);
+legacy_page!(studio, "/studio", crate::web::studio_html);
 
 /// Topcoat outer router with the existing axum app mounted inside.
 pub fn topcoat_router(app: axum::Router) -> TopcoatRouter {
     let root = app.clone();
     TopcoatRouter::builder()
         .page(products)
+        .page(kdp)
+        .page(cover)
+        .page(view3d)
+        .page(studio)
         .route(TowerRoute::any("/{*rest}", app))
         .route(TowerRoute::any("/", root))
         .build()
@@ -79,7 +97,7 @@ mod tests {
     fn test_app() -> axum::Router {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("target")
-            .join("topcoat-pilot");
+            .join("topcoat-pages");
         crate::web::router(Arc::new(AppState {
             books: Vec::new(),
             root: root.clone(),
@@ -103,14 +121,24 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn topcoat_products_carries_the_legacy_document() {
-        let legacy = crate::web::products_html();
-        let (head, body) = split_doc(&legacy);
-        let (status, served) = get("/products").await;
-        assert_eq!(status, 200);
-        assert!(served.contains(head), "head inner content must be verbatim");
-        assert!(served.contains(body), "body inner content must be verbatim");
-        assert!(served.starts_with("<!DOCTYPE html>"));
+    async fn topcoat_pages_carry_the_legacy_documents() {
+        let pages = [
+            ("/products", crate::web::products_html()),
+            ("/kdp", crate::web::kdp_html()),
+            ("/cover", crate::web::cover_html()),
+            ("/view3d", crate::web::view3d_html()),
+            ("/studio", crate::web::studio_html()),
+        ];
+        for (path, legacy) in pages {
+            let (head, body) = split_doc(&legacy);
+            assert!(!head.is_empty(), "{path} head split");
+            assert!(!body.is_empty(), "{path} body split");
+            let (status, served) = get(path).await;
+            assert_eq!(status, 200, "{path}");
+            assert!(served.contains(head), "{path}: head inner content verbatim");
+            assert!(served.contains(body), "{path}: body inner content verbatim");
+            assert!(served.starts_with("<!DOCTYPE html>"), "{path}");
+        }
     }
 
     #[tokio::test]

@@ -169,16 +169,29 @@ async fn health() -> &'static str {
     "ok"
 }
 
+/// One source of truth per static page, shared with the Topcoat pages.
+pub(crate) fn studio_html() -> String {
+    crate::viewer::inject_nav(STUDIO_HTML, "/studio")
+}
+
 async fn studio_page() -> Html<String> {
-    Html(crate::viewer::inject_nav(STUDIO_HTML, "/studio"))
+    Html(studio_html())
+}
+
+pub(crate) fn cover_html() -> String {
+    crate::viewer::inject_nav(COVER_HTML, "/cover")
 }
 
 async fn cover_page() -> Html<String> {
-    Html(crate::viewer::inject_nav(COVER_HTML, "/cover"))
+    Html(cover_html())
+}
+
+pub(crate) fn kdp_html() -> String {
+    crate::viewer::inject_nav(KDP_HTML, "/kdp")
 }
 
 async fn kdp_page() -> Html<String> {
-    Html(crate::viewer::inject_nav(KDP_HTML, "/kdp"))
+    Html(kdp_html())
 }
 
 async fn api_kdp() -> Response {
@@ -250,8 +263,12 @@ async fn products_page() -> Html<String> {
 }
 
 /// RB-28: dedicated 3D viewer with a book picker (discoverability fix).
+pub(crate) fn view3d_html() -> String {
+    crate::viewer::inject_nav(VIEW3D_HTML, "/view3d")
+}
+
 async fn view3d_page() -> Html<String> {
-    Html(crate::viewer::inject_nav(VIEW3D_HTML, "/view3d"))
+    Html(view3d_html())
 }
 
 /// RB-29 pre-KDP preflight for one shelf book: `?mode=hc|pb|ebook&trim=6x9&paper=white&pages=456`.

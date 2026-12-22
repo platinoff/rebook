@@ -1,12 +1,12 @@
 # Rebook — HANDOFF (new session)
 
-## 2026-12-22: Topcoat pilot (feature `topcoat-ui`, default off)
+## 2026-12-22: Topcoat pages (feature `topcoat-ui`, default off)
 
-- `topcoat = "=0.12.1"` (optional, `tower`) behind feature `topcoat-ui`; default off until the per-page parity bands finish.
-- `src/topcoat_ui.rs`: Topcoat owns `/products` (first migrated page); the axum app stays mounted inside via `TowerRoute` for `/health`, the APIs and the viewer fallback. The page reuses `web::products_html()` (one source of truth) and re-emits the legacy head/body with the document's own `lang`.
+- `topcoat = "=0.12.1"` (optional, `tower`) behind feature `topcoat-ui`; default off until the flip band.
+- `src/topcoat_ui.rs`: Topcoat owns all five static pages - `/products`, `/kdp`, `/cover`, `/view3d`, `/studio`; the axum app stays mounted inside via `TowerRoute` for `/health`, the APIs and the viewer fallback. Each page reuses its `web::*_html()` helper (one source of truth) and re-emits the legacy head/body with the document's own `lang`.
 - `web::serve_web`: `topcoat::serve` when the feature is on, `axum::serve` otherwise.
-- Gate: fmt, clippy `-D warnings`, `cargo test` green in both configs (169 default / 171 with the feature). No live serve smoke: the pilot is default off and the in-process router tests cover the mount.
-- Board `t-1797949487885793000`. Next pages after owner visual check: `/kdp` previewer, then `/studio` (biggest).
+- Gate: fmt, clippy `-D warnings`, `cargo test` green in both configs (169 default / 171 with the feature). No live serve smoke: the feature is default off and the in-process router tests cover the mount.
+- Board `t-1797949487885793000` (pilot), `t-1797950098149684800` (all pages). Next: owner visual check, then flip `topcoat-ui` to default.
 
 ## 🔴 ПРИЙМАННЯ 2026-12-18 — Muse (Linux) → SubQ (Windows S:/rust)
 

@@ -1,6 +1,6 @@
 # Rebook — Next Session Prompt
 
-2026-12-22: Topcoat pilot landed behind `topcoat-ui` (default off) - Topcoat owns `/products`, the axum app stays mounted for everything else. Gate green in both configs (169/171). Next: owner visual check, then migrate `/kdp` and `/studio`. Board `t-1797949487885793000`.
+2026-12-22: Topcoat owns all five static pages (`/products`, `/kdp`, `/cover`, `/view3d`, `/studio`) behind `topcoat-ui` (default off) - the axum app stays mounted for everything else. Gate green in both configs (169/171). Next: owner visual check, then flip `topcoat-ui` to default. Board `t-1797949487885793000`, `t-1797950098149684800`.
 
 1. **Owner product pick: rebook.** Window `S:/rust/rebook`. `agi` = keep-live +
    GSV tickets (product `rebook`), take the next open RB in order.
