@@ -12,7 +12,7 @@ use axum::extract::{Path as AxPath, Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post, put};
-use axum::{Json, Router, serve};
+use axum::{Json, Router};
 use tokio::net::TcpListener;
 
 use crate::cover::{Mode, template, template_svg_with_isbn};
@@ -158,9 +158,11 @@ pub async fn serve_web(books: Vec<LoadedBook>, addr: &str) -> Result<(), String>
         .await
         .map_err(|e| format!("Не вдалося слухати {addr}: {e}"))?;
     let app = router(state);
-    serve(listener, app)
-        .await
-        .map_err(|e| format!("server: {e}"))
+    #[cfg(feature = "topcoat-ui")]
+    let served = topcoat::serve(listener, crate::topcoat_ui::topcoat_router(app)).await;
+    #[cfg(not(feature = "topcoat-ui"))]
+    let served = axum::serve(listener, app).await;
+    served.map_err(|e| format!("server: {e}"))
 }
 
 async fn health() -> &'static str {
@@ -238,8 +240,13 @@ async fn kdp_jpeg(AxPath(name): AxPath<String>) -> Response {
     )
 }
 
+/// One source of truth for the products page, shared with the Topcoat pilot.
+pub(crate) fn products_html() -> String {
+    crate::viewer::inject_nav(PRODUCTS_HTML, "/products")
+}
+
 async fn products_page() -> Html<String> {
-    Html(crate::viewer::inject_nav(PRODUCTS_HTML, "/products"))
+    Html(products_html())
 }
 
 /// RB-28: dedicated 3D viewer with a book picker (discoverability fix).

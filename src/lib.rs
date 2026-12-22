@@ -30,6 +30,8 @@ pub mod pdfwriter;
 pub mod preflight;
 pub mod shelf;
 pub mod standards;
+#[cfg(feature = "topcoat-ui")]
+pub mod topcoat_ui;
 pub mod ttf;
 pub mod viewer;
 pub mod web;

@@ -3,6 +3,11 @@ name = "rust_book"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+# Topcoat owns migrated pages when on; the axum app stays mounted inside.
+# Default off until the per-page parity bands finish.
+topcoat-ui = ["dep:topcoat"]
+
 [dependencies]
 tokio = { version = "1.53", features = ["rt-multi-thread", "io-util", "io-std", "net", "time", "fs", "macros", "sync"] }
 serde = { version = "1.0", features = ["derive"] }
@@ -16,6 +21,7 @@ hypher = { version = "0.1", default-features = false, features = ["alloc", "engl
 png = "0.18"
 jpeg-decoder = { version = "0.3", default-features = false }
 jpeg-encoder = "0.6"
+topcoat = { version = "=0.12.1", optional = true, features = ["tower"] }
 
 [dev-dependencies]
 tower = "0.5"
