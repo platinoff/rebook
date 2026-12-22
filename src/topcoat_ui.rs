@@ -147,4 +147,24 @@ mod tests {
         assert_eq!(status, 200);
         assert_eq!(served, "ok");
     }
+
+    #[tokio::test]
+    async fn api_routes_pass_through_the_mount() {
+        use http_body_util::BodyExt;
+        use tower::ServiceExt;
+        let legacy = test_app()
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/books")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let legacy_status = legacy.status().as_u16();
+        let legacy_body = legacy.into_body().collect().await.unwrap().to_bytes();
+        let (status, served) = get("/api/books").await;
+        assert_eq!(status, legacy_status);
+        assert_eq!(served.as_bytes(), &legacy_body[..]);
+    }
 }

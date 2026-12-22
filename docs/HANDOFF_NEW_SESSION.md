@@ -1,12 +1,12 @@
 # Rebook — HANDOFF (new session)
 
-## 2026-12-22: Topcoat pages (feature `topcoat-ui`, default off)
+## 2026-12-22: Topcoat pages + default flip (feature `topcoat-ui`)
 
-- `topcoat = "=0.12.1"` (optional, `tower`) behind feature `topcoat-ui`; default off until the flip band.
+- `topcoat = "=0.12.1"` (optional, `tower`) behind feature `topcoat-ui`; **default ON since 2026-12-22** (`--no-default-features` keeps the legacy axum-only path).
 - `src/topcoat_ui.rs`: Topcoat owns all five static pages - `/products`, `/kdp`, `/cover`, `/view3d`, `/studio`; the axum app stays mounted inside via `TowerRoute` for `/health`, the APIs and the viewer fallback. Each page reuses its `web::*_html()` helper (one source of truth) and re-emits the legacy head/body with the document's own `lang`.
 - `web::serve_web`: `topcoat::serve` when the feature is on, `axum::serve` otherwise.
-- Gate: fmt, clippy `-D warnings`, `cargo test` green in both configs (169 default / 171 with the feature). No live serve smoke: the feature is default off and the in-process router tests cover the mount.
-- Board `t-1797949487885793000` (pilot), `t-1797950098149684800` (all pages). Next: owner visual check, then flip `topcoat-ui` to default.
+- Gate: fmt, clippy `-D warnings`, `cargo test` green in all three configs (172 default / 172 `--features topcoat-ui` / 169 `--no-default-features`). Parity tests: every page's legacy head/body verbatim, `/health` through the mount, and `/api/books` through the mount equals the axum response.
+- Board `t-1797949487885793000` (pilot), `t-1797950098149684800` (all pages), `t-1797950437885943200` (flip). Next: owner visual check of the flipped app.
 
 ## 🔴 ПРИЙМАННЯ 2026-12-18 — Muse (Linux) → SubQ (Windows S:/rust)
 

@@ -1,6 +1,6 @@
 # Rebook — Next Session Prompt
 
-2026-12-22: Topcoat owns all five static pages (`/products`, `/kdp`, `/cover`, `/view3d`, `/studio`) behind `topcoat-ui` (default off) - the axum app stays mounted for everything else. Gate green in both configs (169/171). Next: owner visual check, then flip `topcoat-ui` to default. Board `t-1797949487885793000`, `t-1797950098149684800`.
+2026-12-22: Topcoat is the default UI in rebook (`topcoat-ui` default ON; `--no-default-features` keeps the legacy axum path). All five static pages are Topcoat pages, the APIs and viewer stay on the mounted axum app, and parity tests pin the pages plus `/health` and `/api/books` through the mount. Next: owner visual check. Board `t-1797949487885793000`, `t-1797950098149684800`, `t-1797950437885943200`.
 
 1. **Owner product pick: rebook.** Window `S:/rust/rebook`. `agi` = keep-live +
    GSV tickets (product `rebook`), take the next open RB in order.

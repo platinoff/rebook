@@ -4,8 +4,10 @@ version = "0.1.0"
 edition = "2024"
 
 [features]
-# Topcoat owns migrated pages when on; the axum app stays mounted inside.
-# Default off until the per-page parity bands finish.
+# Topcoat owns the migrated pages when on; the axum app stays mounted inside.
+# Default ON since 2026-12-22 (all static pages parity-tested); the axum-only
+# path stays behind --no-default-features.
+default = ["topcoat-ui"]
 topcoat-ui = ["dep:topcoat"]
 
 [dependencies]
