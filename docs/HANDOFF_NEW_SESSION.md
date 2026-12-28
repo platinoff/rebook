@@ -1,5 +1,45 @@
 # Rebook — HANDOFF (new session)
 
+## Банда T8 2026-12-27 — cargo-deny 0.22.3 scope pin (Muse Linux)
+
+- **Суть:** cargo-deny 0.22.0 звузив дефолт `advisories.unmaintained`
+  з `all` до `workspace` і додав `unsound` з дефолтом `workspace`.
+  У `deny.toml` тепер явно `unmaintained = "all"` + `unsound = "all"`
+  з обґрунтуванням і піном інструмента 0.22.3
+  (`cargo install cargo-deny --version 0.22.3 --locked`), як у GSV
+  `a4022cc`, ORR_DESKTOP `3a1abde`, LinFS `0416ce2`. Політику не
+  послаблено, нових ignore нема; наявні 6 ignore genpdf/lopdf ланцюга
+  не чіпались.
+- **Виміряно до/після (cargo-deny 0.22.3, обидва графи
+  windows-gnu + linux-gnu):** до — `advisories ok, bans ok, licenses
+  ok`, але 5 із 6 ignore звітували `advisory-not-detected` (крейти,
+  які вони покривають, навіть не оцінювались через звужений дефолт);
+  після — той самий `ok` на обох графах, `advisory-not-detected`
+  5→0, **0 нових знахідок**, 0 помилок. Advisories лишаються частиною
+  hard gate (`licenses bans advisories` у `cargo xtask gate`), на
+  відміну від warn-only механіки попередніх T8 — тут послаблення не
+  знадобилось.
+- **Gate:** `cargo xtask gate` друкує версію cargo-deny проти піна
+  0.22.3 і попереджає, якщо вона не пін (не фейлить). Контрактний
+  тест `deny_toml_pins_advisory_scope_all` у
+  `src/bin/rebook_xtask.rs` пінить обидва рядки політики і версію.
+  SECURITY.md отримав T8-нотатку з цифрами до/після.
+- **Gate цифрами (Linux, `RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu`):**
+  PASS **147.6s** — fmt PASS, clippy `--all-targets` PASS, тести
+  **173/0/0** (172 + контрактний), deny PASS обидва графи
+  (`cargo-deny 0.22.3 (pinned)`, `advisories ok, bans ok, licenses
+  ok`; попередження тільки duplicate-crate warn за політикою
+  `[bans]`). Ratio-аудиту в проєкті нема — не вигадано.
+- **Межа:** Windows/MSYS2 тут не перевірявся. Приймання під Windows
+  (MSYS2 bash): `unset RUSTUP_TOOLCHAIN`, `cd /s/rust/rebook`,
+  `cargo deny --version` має дати 0.22.3 (інакше
+  `cargo install cargo-deny --version 0.22.3 --locked`),
+  `cargo xtask gate`.
+- **Далі:** T8 лишилось 6 доступних проєктів екосистеми (poolAI,
+  telenetis, llama-rs, rusty-engine, adoreble_wifi, gsv-fruttyfly).
+  Owner-gate без змін: видалення genpdf-fallback (разом із ним піде
+  весь список ignore), візуальна перевірка Topcoat default.
+
 ## 2026-12-22: Topcoat pages + default flip (feature `topcoat-ui`)
 
 - `topcoat = "=0.12.1"` (optional, `tower`) behind feature `topcoat-ui`; **default ON since 2026-12-22** (`--no-default-features` keeps the legacy axum-only path).
