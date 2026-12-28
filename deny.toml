@@ -54,6 +54,21 @@ deny = [
 ]
 
 [advisories]
+# Scope pinned explicitly (T8, cargo-deny 0.22.3): 0.22.0 narrowed the
+# `unmaintained` default from `all` to `workspace` and added `unsound`
+# defaulting to `workspace`, so leaving these implicit would silently
+# stop reporting unmaintained/unsound transitive crates — exactly the
+# genpdf/lopdf tail the ignore list below documents (with the narrowed
+# default, five of the six ignores reported "advisory-not-detected"
+# because the crates they cover were never even evaluated). `all`
+# preserves the pre-0.22 visibility, and advisories stay part of the
+# hard gate: any unmaintained/unsound finding outside the documented
+# ignore list fails `cargo xtask gate` on both graphs.
+# Tool pin: cargo-deny 0.22.3
+# (`cargo install cargo-deny --version 0.22.3 --locked`); the gate
+# prints the installed version against this pin.
+unmaintained = "all"
+unsound = "all"
 # Every ignore below is the same residual chain, audited 2026-12-18 in
 # SECURITY.md ("Residual risk — the genpdf/lopdf chain"): genpdf 0.2 is a
 # legacy opt-in interior engine (REBOOK_PDF_ENGINE=genpdf, never the

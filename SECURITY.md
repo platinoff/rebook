@@ -68,6 +68,23 @@ arriving through one legacy dependency:
   `REBOOK_PDF_ENGINE=genpdf` on untrusted input, and do not feed foreign PDFs
   to the test validator.
 
+## Update 2026-12-27 (T8, cargo-deny 0.22.3)
+
+`deny.toml` now pins `advisories.unmaintained = "all"` and
+`unsound = "all"` explicitly, with the tool pinned at cargo-deny 0.22.3
+(`cargo install cargo-deny --version 0.22.3 --locked`; the gate prints
+the installed version against the pin). cargo-deny 0.22.0 narrowed the
+`unmaintained` default from `all` to `workspace` and added `unsound`
+defaulting to `workspace`, so leaving the scope implicit silently hid
+the transitive tail above: measured 2026-12-27 on both graphs
+(`x86_64-pc-windows-gnu`, `x86_64-unknown-linux-gnu`), five of the six
+documented genpdf/lopdf ignores reported `advisory-not-detected`
+before the pin and all six match after it, with **zero new findings**
+and advisories still part of the hard gate — no new ignores, no
+weakening. A contract test (`deny_toml_pins_advisory_scope_all` in
+`src/bin/rebook_xtask.rs`) pins both scope lines and the tool version
+so a future cargo-deny upgrade cannot shrink visibility unnoticed.
+
 ## Other findings
 
 - **Unbounded EPUB read:** the viewer loads every entry of a shelf EPUB into
